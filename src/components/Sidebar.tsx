@@ -1,5 +1,5 @@
 import React from "react";
-import { Menu, MenuItem } from "@/components/ui/menu";
+import { Menu, MenuItem } from "@/components/ui";
 
 const Sidebar = () => {
   return (
