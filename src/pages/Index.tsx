@@ -1,6 +1,5 @@
-// Update this page (the content is just a fallback if you fail to update the page)
-
 import { MadeWithDyad } from "@/components/made-with-dyad";
+import Link from "next/link";
 
 const Index = () => {
   return (
@@ -10,6 +9,9 @@ const Index = () => {
         <p className="text-xl text-gray-600">
           Start building your amazing project here!
         </p>
+        <Link href="/" className="mt-4 text-blue-500 hover:text-blue-700 underline">
+          Go to Dashboard
+        </Link>
       </div>
       <MadeWithDyad />
     </div>
