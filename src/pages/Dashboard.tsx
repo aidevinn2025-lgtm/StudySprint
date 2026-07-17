@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import GoalService, { Goal } from "@/services/GoalService";
 import SessionService, { Session } from "@/services/SessionService";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { showSuccess } from "@/utils/toast";
 import { 
   Play, 
   CheckCircle2, 
@@ -19,6 +18,7 @@ import {
 const Dashboard = () => {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [sessions, setSessions] = useState<Session[]>([]);
+  const navigate = useNavigate();
 
   useEffect(() => {
     setGoals(GoalService.getGoals());
@@ -65,7 +65,11 @@ const Dashboard = () => {
     .slice(0, 3);
 
   const handleStartSprint = () => {
-    showSuccess("Sprint timer feature is coming soon! Stay tuned.");
+    if (todaySession) {
+      navigate("/sessions", { state: { sessionId: todaySession.id } });
+    } else {
+      navigate("/sessions");
+    }
   };
 
   return (
