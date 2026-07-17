@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 
-interface Goal {
+export interface Goal {
   id: string;
   title: string;
   description?: string;
@@ -50,4 +50,5 @@ class GoalService {
   }
 }
 
-export default new GoalService();
+const goalServiceInstance = new GoalService();
+export default goalServiceInstance;
