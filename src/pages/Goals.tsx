@@ -1,5 +1,7 @@
 import React, { useState } from "react";
-import { Button, Input, Textarea } from "@/components/ui";
+import Button from "@/components/ui/Button";
+import Input from "@/components/ui/Input";
+import Textarea from "@/components/ui/Textarea";
 
 const Goals = () => {
   const [goals, setGoals] = useState<Goal[]>([]);
