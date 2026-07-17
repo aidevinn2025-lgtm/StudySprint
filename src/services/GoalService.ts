@@ -4,6 +4,9 @@ export interface Goal {
   id: string;
   title: string;
   description?: string;
+  targetDate?: string;
+  sessionsTotal: number;
+  sessionsCompleted: number;
 }
 
 class GoalService {
@@ -14,11 +17,19 @@ class GoalService {
     return goalsJson ? JSON.parse(goalsJson) : [];
   }
 
-  public createGoal(title: string, description?: string): Goal {
+  public createGoal(
+    title: string,
+    description?: string,
+    targetDate?: string,
+    sessionsTotal: number = 0
+  ): Goal {
     const newGoal: Goal = {
       id: uuidv4(),
       title,
-      description
+      description,
+      targetDate,
+      sessionsTotal,
+      sessionsCompleted: 0
     };
     const goals = this.getGoals();
     goals.push(newGoal);
@@ -26,11 +37,14 @@ class GoalService {
     return newGoal;
   }
 
-  public updateGoal(id: string, title: string, description?: string): Goal | null {
+  public updateGoal(
+    id: string,
+    updates: Partial<Omit<Goal, 'id'>>
+  ): Goal | null {
     const goals = this.getGoals();
     const index = goals.findIndex(goal => goal.id === id);
     if (index !== -1) {
-      const updatedGoal: Goal = { ...goals[index], title, description };
+      const updatedGoal: Goal = { ...goals[index], ...updates };
       goals[index] = updatedGoal;
       localStorage.setItem(this.STORAGE_KEY, JSON.stringify(goals));
       return updatedGoal;
