@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate, Link } from "react-router-dom";
 import GoalService, { Goal } from "@/services/GoalService";
 import SessionService, { Session } from "@/services/SessionService";
+import SettingsService from "@/services/SettingsService";
 import { Button } from "@/components/ui/button";
 import { showSuccess, showError } from "@/utils/toast";
 import { 
@@ -22,6 +23,10 @@ const Sessions = () => {
   const navigate = useNavigate();
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Load settings
+  const userSettings = SettingsService.getSettings();
+  const defaultFocusSeconds = userSettings.focusDuration * 60;
+
   // Load data
   const [goals, setGoals] = useState<Goal[]>([]);
   const [sessions, setSessions] = useState<Session[]>([]);
@@ -29,8 +34,8 @@ const Sessions = () => {
   const [activeGoal, setActiveGoal] = useState<Goal | null>(null);
 
   // Timer states
-  const [timeLeft, setTimeLeft] = useState<number>(25 * 60);
-  const [totalDuration, setTotalDuration] = useState<number>(25 * 60);
+  const [timeLeft, setTimeLeft] = useState<number>(defaultFocusSeconds);
+  const [totalDuration, setTotalDuration] = useState<number>(defaultFocusSeconds);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [hasStarted, setHasStarted] = useState<boolean>(false);
@@ -39,6 +44,7 @@ const Sessions = () => {
   const loadData = () => {
     const allGoals = GoalService.getGoals();
     const allSessions = SessionService.getSessions();
+    const currentSettings = SettingsService.getSettings();
     setGoals(allGoals);
     setSessions(allSessions);
 
@@ -71,13 +77,17 @@ const Sessions = () => {
       const goal = allGoals.find(g => g.id === selectedSession?.goalId) || null;
       setActiveGoal(goal);
       
-      // Set timer duration
-      const durationSeconds = selectedSession.focusMinutes * 60;
+      // Set timer duration using configured focus duration or session focusMinutes
+      const focusMinutes = selectedSession.focusMinutes || currentSettings.focusDuration;
+      const durationSeconds = focusMinutes * 60;
       setTimeLeft(durationSeconds);
       setTotalDuration(durationSeconds);
     } else {
       setActiveSession(null);
       setActiveGoal(null);
+      const durationSeconds = currentSettings.focusDuration * 60;
+      setTimeLeft(durationSeconds);
+      setTotalDuration(durationSeconds);
     }
   };
 
