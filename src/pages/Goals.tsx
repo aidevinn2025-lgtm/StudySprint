@@ -13,11 +13,13 @@ import {
 } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import GoalService, { Goal } from "@/services/GoalService";
+import SessionService, { Session } from "@/services/SessionService";
 import { showSuccess, showError } from "@/utils/toast";
-import { Plus, Calendar, Target, Trash2, Edit3, CheckCircle2, Minus, PlusCircle } from "lucide-react";
+import { Plus, Calendar, Target, Trash2, Edit3, CheckCircle2, Minus, Clock } from "lucide-react";
 
 const Goals = () => {
   const [goals, setGoals] = useState<Goal[]>([]);
+  const [sessions, setSessions] = useState<Session[]>([]);
   
   // Create Goal Form State
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -34,8 +36,13 @@ const Goals = () => {
   const [editTargetDate, setEditTargetDate] = useState("");
   const [editSessionsTotal, setEditSessionsTotal] = useState<number>(0);
 
-  useEffect(() => {
+  const loadData = () => {
     setGoals(GoalService.getGoals());
+    setSessions(SessionService.getSessions());
+  };
+
+  useEffect(() => {
+    loadData();
   }, []);
 
   const handleCreateGoal = (e: React.FormEvent) => {
@@ -50,7 +57,8 @@ const Goals = () => {
       newTargetDate || undefined,
       newSessionsTotal
     );
-    setGoals([...goals, newGoal]);
+    
+    loadData();
     
     // Reset form
     setNewTitle("");
@@ -58,7 +66,12 @@ const Goals = () => {
     setNewTargetDate("");
     setNewSessionsTotal(0);
     setIsCreateOpen(false);
-    showSuccess("Goal created successfully!");
+    
+    if (newSessionsTotal > 0) {
+      showSuccess(`Goal created! Automatically planned ${newSessionsTotal} study sessions.`);
+    } else {
+      showSuccess("Goal created successfully!");
+    }
   };
 
   const startEditing = (goal: Goal) => {
@@ -83,12 +96,11 @@ const Goals = () => {
       description: editDescription,
       targetDate: editTargetDate || undefined,
       sessionsTotal: editSessionsTotal,
-      // Ensure completed sessions don't exceed new total
       sessionsCompleted: Math.min(editingGoal.sessionsCompleted, editSessionsTotal)
     });
 
     if (updated) {
-      setGoals(goals.map(g => g.id === editingGoal.id ? updated : g));
+      loadData();
       setIsEditOpen(false);
       setEditingGoal(null);
       showSuccess("Goal updated successfully!");
@@ -98,10 +110,10 @@ const Goals = () => {
   };
 
   const handleDeleteGoal = (id: string) => {
-    if (window.confirm("Are you sure you want to delete this goal?")) {
+    if (window.confirm("Are you sure you want to delete this goal? All planned sessions for this goal will also be deleted.")) {
       if (GoalService.deleteGoal(id)) {
-        setGoals(goals.filter(goal => goal.id !== id));
-        showSuccess("Goal deleted successfully!");
+        loadData();
+        showSuccess("Goal and its planned sessions deleted successfully!");
       } else {
         showError("Failed to delete goal");
       }
@@ -117,7 +129,7 @@ const Goals = () => {
       sessionsCompleted: goal.sessionsCompleted + 1
     });
     if (updated) {
-      setGoals(goals.map(g => g.id === goal.id ? updated : g));
+      loadData();
       if (updated.sessionsCompleted === updated.sessionsTotal) {
         showSuccess(`🎉 Congratulations! You completed all sessions for "${goal.title}"!`);
       }
@@ -130,7 +142,7 @@ const Goals = () => {
       sessionsCompleted: goal.sessionsCompleted - 1
     });
     if (updated) {
-      setGoals(goals.map(g => g.id === goal.id ? updated : g));
+      loadData();
     }
   };
 
@@ -139,7 +151,7 @@ const Goals = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Goal Tracker</h1>
-          <p className="text-zinc-500 dark:text-zinc-400 mt-1">Set, track, and achieve your milestones.</p>
+          <p className="text-zinc-500 dark:text-zinc-400 mt-1">Set, track, and achieve your milestones with automatic session planning.</p>
         </div>
 
         {/* Create Goal Dialog */}
@@ -155,7 +167,7 @@ const Goals = () => {
               <DialogHeader>
                 <DialogTitle className="text-xl font-bold">Create a New Goal</DialogTitle>
                 <DialogDescription>
-                  Define your objective, target date, and total sessions.
+                  Define your objective, target date, and total sessions. We will automatically plan and distribute your study sessions.
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4 py-2">
@@ -230,6 +242,7 @@ const Goals = () => {
               ? Math.round((goal.sessionsCompleted / goal.sessionsTotal) * 100) 
               : 0;
             const isCompleted = goal.sessionsTotal > 0 && goal.sessionsCompleted >= goal.sessionsTotal;
+            const goalSessions = sessions.filter(s => s.goalId === goal.id);
 
             return (
               <div 
@@ -288,6 +301,24 @@ const Goals = () => {
                         value={progressPercent} 
                         className={`h-2 ${isCompleted ? "bg-emerald-100 dark:bg-emerald-950" : "bg-zinc-100 dark:bg-zinc-800"}`}
                       />
+                    </div>
+                  )}
+
+                  {/* Planned Sessions Preview */}
+                  {goalSessions.length > 0 && (
+                    <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800 space-y-2">
+                      <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 flex items-center gap-1">
+                        <Clock className="h-3.5 w-3.5" />
+                        Planned Sessions Schedule:
+                      </span>
+                      <div className="max-h-24 overflow-y-auto space-y-1 pr-1">
+                        {goalSessions.map((session, idx) => (
+                          <div key={session.id} className="flex items-center justify-between text-xs bg-zinc-50 dark:bg-zinc-800/50 px-2 py-1 rounded border border-zinc-100 dark:border-zinc-800">
+                            <span className="text-zinc-600 dark:text-zinc-300">Session #{idx + 1}</span>
+                            <span className="font-medium text-zinc-500">{session.scheduledDate} ({session.focusMinutes}m)</span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>

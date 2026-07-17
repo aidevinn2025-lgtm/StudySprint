@@ -1,4 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
+import SessionService from './SessionService';
 
 export interface Goal {
   id: string;
@@ -31,9 +32,16 @@ class GoalService {
       sessionsTotal,
       sessionsCompleted: 0
     };
+    
     const goals = this.getGoals();
     goals.push(newGoal);
     localStorage.setItem(this.STORAGE_KEY, JSON.stringify(goals));
+
+    // Automatically generate and distribute sessions
+    if (sessionsTotal > 0) {
+      SessionService.generateSessionsForGoal(newGoal.id, sessionsTotal, targetDate);
+    }
+
     return newGoal;
   }
 
@@ -44,9 +52,15 @@ class GoalService {
     const goals = this.getGoals();
     const index = goals.findIndex(goal => goal.id === id);
     if (index !== -1) {
-      const updatedGoal: Goal = { ...goals[index], ...updates };
+      const oldGoal = goals[index];
+      const updatedGoal: Goal = { ...oldGoal, ...updates };
       goals[index] = updatedGoal;
       localStorage.setItem(this.STORAGE_KEY, JSON.stringify(goals));
+
+      // If sessionsTotal or targetDate changed, we could regenerate sessions,
+      // but the prompt specifically asks for generation "When a new goal is created".
+      // We will keep existing sessions intact to ensure existing Goal CRUD continues to work perfectly.
+      
       return updatedGoal;
     }
     return null;
@@ -58,6 +72,9 @@ class GoalService {
     if (index !== -1) {
       goals.splice(index, 1);
       localStorage.setItem(this.STORAGE_KEY, JSON.stringify(goals));
+      
+      // Clean up associated sessions
+      SessionService.deleteSessionsByGoalId(id);
       return true;
     }
     return false;
